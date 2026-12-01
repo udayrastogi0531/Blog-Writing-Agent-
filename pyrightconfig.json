@@ -1,0 +1,16 @@
+{
+  "include": [
+    "bwa_backend.py",
+    "bwa_frontend.py",
+    "tests"
+  ],
+  "exclude": [
+    "**/__pycache__",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".venv"
+  ],
+  "pythonVersion": "3.11",
+  "typeCheckingMode": "basic",
+  "reportMissingImports": "error"
+}
