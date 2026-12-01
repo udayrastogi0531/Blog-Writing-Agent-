@@ -734,10 +734,10 @@ class WorkerPayload(TypedDict):
     evidence: List[dict[str, Any]]
 
 
-def worker_node(payload: WorkerPayload) -> dict[str, Any]:
-    task = Task(**payload["task"])
-    plan = Plan(**payload["plan"])
-    evidence = [EvidenceItem(**e) for e in payload.get("evidence", [])]
+def worker_node(state: WorkerPayload) -> dict[str, list[tuple[int, str]]]:
+    task = Task(**state["task"])
+    plan = Plan(**state["plan"])
+    evidence = [EvidenceItem(**e) for e in state.get("evidence", [])]
 
     bullets_text = "\n- " + "\n- ".join(task.bullets)
     evidence_text = "\n".join(
@@ -755,9 +755,9 @@ def worker_node(payload: WorkerPayload) -> dict[str, Any]:
                 f"Tone: {plan.tone}\n"
                 f"Blog kind: {plan.blog_kind}\n"
                 f"Constraints: {plan.constraints}\n"
-                f"Topic: {payload['topic']}\n"
-                f"Mode: {payload.get('mode')}\n"
-                f"As-of: {payload.get('as_of')} (recency_days={payload.get('recency_days')})\n\n"
+                f"Topic: {state['topic']}\n"
+                f"Mode: {state.get('mode')}\n"
+                f"As-of: {state.get('as_of')} (recency_days={state.get('recency_days')})\n\n"
                 f"Section title: {task.title}\n"
                 f"Goal: {task.goal}\n"
                 f"Target words: {task.target_words}\n"
