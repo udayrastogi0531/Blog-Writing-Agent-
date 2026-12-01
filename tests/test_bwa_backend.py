@@ -54,17 +54,38 @@ def test_graph_structure_preserved():
 
 
 def test_get_llm_requires_key_and_respects_model(monkeypatch: pytest.MonkeyPatch):
+    import streamlit as st
+
     bwa_backend._LLM_CACHE.clear()
     monkeypatch.delenv("GROQ_API_KEY", raising=False)
     monkeypatch.delenv("GROQ_MODEL", raising=False)
+    monkeypatch.setattr(st, "secrets", {})
+
+    assert bwa_backend.DEFAULT_GROQ_MODEL == "qwen/qwen3.8-27b"
 
     with pytest.raises(RuntimeError, match="GROQ_API_KEY"):
         bwa_backend.get_llm()
 
+    # Falls back to default model when GROQ_MODEL is unset
     monkeypatch.setenv("GROQ_API_KEY", "gsk_test_secret_123456")
+    llm_default = bwa_backend.get_llm()
+    assert llm_default.model_name == "qwen/qwen3.8-27b"
+
+    # Environment variable overrides default
     monkeypatch.setenv("GROQ_MODEL", "llama-3.1-8b-instant")
-    llm = bwa_backend.get_llm()
-    assert isinstance(llm.model_name, str) and len(llm.model_name) > 0
+    llm_env = bwa_backend.get_llm()
+    assert isinstance(llm_env.model_name, str) and len(llm_env.model_name) > 0
+
+    # Streamlit secrets take priority over environment variables
+    monkeypatch.setattr(
+        st,
+        "secrets",
+        {"GROQ_API_KEY": "gsk_streamlit_secret_key", "GROQ_MODEL": "custom-secrets-model"},
+    )
+    assert bwa_backend._get_config("GROQ_API_KEY") == "gsk_streamlit_secret_key"
+    assert bwa_backend._get_config("GROQ_MODEL", bwa_backend.DEFAULT_GROQ_MODEL) == "custom-secrets-model"
+    llm_secrets = bwa_backend.get_llm()
+    assert isinstance(llm_secrets.model_name, str) and len(llm_secrets.model_name) > 0
 
 
 def test_structured_output_fallbacks_and_secret_scrubbing(monkeypatch: pytest.MonkeyPatch):

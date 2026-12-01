@@ -30,7 +30,7 @@ logger = logging.getLogger(__name__)
 
 TModel = TypeVar("TModel", bound=BaseModel)
 
-DEFAULT_GROQ_MODEL = "llama-3.3-70b-versatile"
+DEFAULT_GROQ_MODEL = "qwen/qwen3.8-27b"
 DEFAULT_GROQ_MAX_TOKENS = 900
 CLOUDFLARE_FLUX_MODEL = "@cf/black-forest-labs/flux-1-schnell"
 CLOUDFLARE_API_BASE = "https://api.cloudflare.com/client/v4/accounts"
@@ -144,6 +144,25 @@ class State(TypedDict):
 # -----------------------------
 # 2) Security, Retries, and Groq LLM Helpers
 # -----------------------------
+def _get_config(name: str, default: Optional[str] = None) -> Optional[str]:
+    """Read configuration from Streamlit secrets first, then environment variables, then default."""
+    try:
+        import streamlit as st
+
+        if name in st.secrets:
+            val = str(st.secrets[name]).strip()
+            if val:
+                return val
+    except Exception:
+        pass
+
+    env_val = (os.getenv(name) or "").strip()
+    if env_val:
+        return env_val
+
+    return default
+
+
 def _sanitize_error(err: Any) -> str:
     """Scrub known API keys/tokens and Bearer credentials from error strings."""
     msg = str(err)
@@ -153,9 +172,9 @@ def _sanitize_error(err: Any) -> str:
         "CLOUDFLARE_API_TOKEN",
         "CLOUDFLARE_ACCOUNT_ID",
     ):
-        val = os.getenv(env_name)
-        if val and len(val) >= 4:
-            msg = msg.replace(val, f"<{env_name}_REDACTED>")
+        for val in (os.getenv(env_name), _get_config(env_name)):
+            if val and len(val) >= 4:
+                msg = msg.replace(val, f"<{env_name}_REDACTED>")
     msg = re.sub(r"(?i)(Bearer\s+)[A-Za-z0-9._\-]+", r"\1<REDACTED>", msg)
     return msg
 
@@ -239,14 +258,15 @@ _LLM_CACHE: dict[tuple[str, str, int], ChatGroq] = {}
 
 
 def get_llm() -> ChatGroq:
-    """Return a cached ChatGroq client configured via GROQ_API_KEY and GROQ_MODEL."""
-    api_key = (os.getenv("GROQ_API_KEY") or "").strip()
+    """Return a cached ChatGroq client configured via Streamlit secrets or environment variables."""
+    api_key = _get_config("GROQ_API_KEY")
     if not api_key:
-        raise RuntimeError("GROQ_API_KEY environment variable is not set.")
+        raise RuntimeError("GROQ_API_KEY is not set in Streamlit secrets or environment variables.")
 
-    model = (os.getenv("GROQ_MODEL") or DEFAULT_GROQ_MODEL).strip() or DEFAULT_GROQ_MODEL
+    model = _get_config("GROQ_MODEL", DEFAULT_GROQ_MODEL) or DEFAULT_GROQ_MODEL
+    raw_max_tokens = _get_config("GROQ_MAX_TOKENS")
     try:
-        max_tokens = int(os.getenv("GROQ_MAX_TOKENS") or DEFAULT_GROQ_MAX_TOKENS)
+        max_tokens = int(raw_max_tokens) if raw_max_tokens else DEFAULT_GROQ_MAX_TOKENS
     except ValueError:
         max_tokens = DEFAULT_GROQ_MAX_TOKENS
 
@@ -455,7 +475,7 @@ def _tavily_search(
     topic: Literal["general", "news", "finance"] = "general",
     days: Optional[int] = None,
 ) -> List[dict]:
-    api_key = (os.getenv("TAVILY_API_KEY") or "").strip()
+    api_key = _get_config("TAVILY_API_KEY")
     if not api_key:
         logger.warning("TAVILY_API_KEY is not set; skipping web search.")
         return []
@@ -933,13 +953,13 @@ def _cloudflare_generate_image_bytes(
     Generate image bytes via Cloudflare Workers AI FLUX.1 Schnell REST API.
     Env vars: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
     """
-    api_token = (os.getenv("CLOUDFLARE_API_TOKEN") or "").strip()
+    api_token = _get_config("CLOUDFLARE_API_TOKEN")
     if not api_token:
-        raise RuntimeError("CLOUDFLARE_API_TOKEN environment variable is not set.")
+        raise RuntimeError("CLOUDFLARE_API_TOKEN is not set in Streamlit secrets or environment variables.")
 
-    account_id = (os.getenv("CLOUDFLARE_ACCOUNT_ID") or "").strip()
+    account_id = _get_config("CLOUDFLARE_ACCOUNT_ID")
     if not account_id:
-        raise RuntimeError("CLOUDFLARE_ACCOUNT_ID environment variable is not set.")
+        raise RuntimeError("CLOUDFLARE_ACCOUNT_ID is not set in Streamlit secrets or environment variables.")
 
     clean_prompt = (prompt or "").strip()
     if not clean_prompt:

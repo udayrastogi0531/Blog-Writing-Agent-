@@ -103,7 +103,7 @@ cp .env.example .env
 ```env
 # Groq LLM configuration
 GROQ_API_KEY=your_groq_api_key_here
-GROQ_MODEL=llama-3.3-70b-versatile
+GROQ_MODEL=qwen/qwen3.8-27b
 
 # Tavily web research
 TAVILY_API_KEY=your_tavily_api_key_here
@@ -111,6 +111,16 @@ TAVILY_API_KEY=your_tavily_api_key_here
 # Cloudflare Workers AI (FLUX.1 Schnell image generation)
 CLOUDFLARE_API_TOKEN=your_cloudflare_api_token_here
 CLOUDFLARE_ACCOUNT_ID=your_cloudflare_account_id_here
+```
+
+For **Streamlit Community Cloud**, add the same keys under **App settings → Secrets** (TOML format); `bwa_backend.py` checks `st.secrets` first and falls back to environment variables and `qwen/qwen3.8-27b`:
+
+```toml
+GROQ_API_KEY = "your_groq_api_key_here"
+GROQ_MODEL = "qwen/qwen3.8-27b"
+TAVILY_API_KEY = "your_tavily_api_key_here"
+CLOUDFLARE_API_TOKEN = "your_cloudflare_api_token_here"
+CLOUDFLARE_ACCOUNT_ID = "your_cloudflare_account_id_here"
 ```
 
 > **Note:** Optional `GROQ_MAX_TOKENS` (defaults to `900`) can also be set to adjust per-request output limits for your Groq tier.
