@@ -199,9 +199,74 @@ def extract_title_from_md(md: str, fallback: str) -> str:
 # -----------------------------
 # Streamlit UI
 # -----------------------------
-st.set_page_config(page_title="LangGraph Blog Writer", layout="wide")
+st.set_page_config(page_title="Blog Writing Agent | AI Studio", page_icon="✦", layout="wide", initial_sidebar_state="expanded")
 
+# -----------------------------
+# Premium visual system
+# -----------------------------
+st.markdown("""
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
+:root { --ink:#eaf0ff; --muted:#9aa8c7; --panel:rgba(17,25,48,.78); --line:rgba(148,163,184,.16); --accent:#8b7cff; --cyan:#53d6e8; }
+html, body, [class*="css"] { font-family:'DM Sans',sans-serif; }
+.stApp { background: radial-gradient(ellipse at 12% 0%, rgba(92,78,190,.22), transparent 34%), radial-gradient(ellipse at 90% 12%, rgba(34,181,205,.13), transparent 30%), #080d1b; color:var(--ink); }
+[data-testid="stHeader"] { background:transparent; }
+.block-container { padding-top:2rem; padding-bottom:3rem; max-width:1440px; }
+h1,h2,h3 { font-family:'Space Grotesk',sans-serif !important; letter-spacing:-.035em; }
+h1 { font-size:2.5rem !important; }
+[data-testid="stSidebar"] { background:linear-gradient(180deg,#10182d,#0b1222); border-right:1px solid var(--line); }
+[data-testid="stSidebar"] h1,[data-testid="stSidebar"] h2,[data-testid="stSidebar"] h3 { color:#f4f6ff; }
+.stButton>button, .stDownloadButton>button { border:1px solid rgba(139,124,255,.48); border-radius:12px; background:linear-gradient(110deg,#7465ed,#4a9edb); color:white; font-weight:700; padding:.62rem 1rem; transition:all .22s ease; box-shadow:0 8px 24px rgba(91,83,220,.18); }
+.stButton>button:hover, .stDownloadButton>button:hover { transform:translateY(-2px); border-color:#a99fff; box-shadow:0 12px 30px rgba(91,83,220,.3); }
+.stTextArea textarea, .stTextInput input { border-radius:12px !important; background:#111b31 !important; border:1px solid var(--line) !important; }
+[data-testid="stTabs"] button { font-weight:600; }
+[data-testid="stMetric"] { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:16px; }
+[data-testid="stVerticalBlockBorderWrapper"] { border-radius:18px; }
+.hero-shell { position:relative; overflow:hidden; border:1px solid rgba(150,145,255,.24); border-radius:28px; padding:clamp(28px,5vw,64px); background:linear-gradient(125deg,rgba(30,39,77,.94),rgba(14,30,52,.9) 58%,rgba(18,52,68,.84)); box-shadow:0 24px 80px rgba(0,0,0,.25); animation:rise .7s ease both; }
+.hero-shell:before { content:''; position:absolute; width:360px;height:360px;right:-100px;top:-150px;border-radius:50%;background:radial-gradient(circle,rgba(118,103,255,.38),transparent 68%); animation:float 8s ease-in-out infinite; }
+.hero-kicker { display:inline-block; padding:7px 12px; border:1px solid rgba(115,220,235,.35); border-radius:99px; color:#8fe8f0; font-size:.78rem; letter-spacing:.12em; text-transform:uppercase; font-weight:700; }
+.hero-title { position:relative; max-width:800px; margin:22px 0 14px; font:700 clamp(2.5rem,6vw,5rem)/1.02 'Space Grotesk',sans-serif; letter-spacing:-.06em; color:#f5f7ff; }
+.hero-title span { background:linear-gradient(90deg,#a99cff,#68dce9); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.hero-copy { max-width:650px; color:#b7c4df; font-size:1.08rem; line-height:1.8; }
+.feature-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin:24px 0 8px; }
+.feature-card { padding:20px; min-height:132px; border-radius:18px; border:1px solid var(--line); background:rgba(17,27,49,.72); transition:transform .22s,border-color .22s; }
+.feature-card:hover { transform:translateY(-4px); border-color:rgba(119,204,232,.5); }
+.feature-icon { font-size:1.5rem; margin-bottom:12px; }
+.feature-card b { display:block; color:#f3f5ff; margin-bottom:5px; }
+.feature-card small { color:#9eacc8; line-height:1.5; }
+.section-eyebrow { color:#8fe1eb; text-transform:uppercase; letter-spacing:.15em; font-size:.72rem; font-weight:700; }
+@keyframes rise { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
+@keyframes float { 0%,100%{transform:translate(0,0)} 50%{transform:translate(-24px,22px)} }
+@media(max-width:800px){ .feature-grid{grid-template-columns:1fr}.hero-title{font-size:2.7rem}.block-container{padding-left:1rem;padding-right:1rem} }
+@media(prefers-reduced-motion:reduce){ *,*:before,*:after{animation:none!important;transition:none!important} }
+</style>
+""", unsafe_allow_html=True)
+
+# Landing screen (the existing generator workflow remains unchanged)
+if not st.session_state.get("workspace_open", False):
+    st.markdown("""
+    <div class="hero-shell">
+      <div class="hero-kicker">✦ Your AI-powered writing workspace</div>
+      <div class="hero-title">From a simple idea<br>to a <span>publish-ready blog.</span></div>
+      <p class="hero-copy">Research smarter. Plan with purpose. Write deeply researched, structured content with an intelligent multi-agent workflow — all from one focused studio.</p>
+    </div>
+    <div class="feature-grid">
+      <div class="feature-card"><div class="feature-icon">🧠</div><b>Multi-agent intelligence</b><small>LangGraph orchestrates planning, research and writing in a clear workflow.</small></div>
+      <div class="feature-card"><div class="feature-icon">🔎</div><b>Research-backed content</b><small>Bring useful sources and evidence into your articles with Tavily research.</small></div>
+      <div class="feature-card"><div class="feature-icon">✧</div><b>Visual-ready publishing</b><small>Generate supporting visuals and export Markdown or a complete content bundle.</small></div>
+    </div>
+    """, unsafe_allow_html=True)
+    left, center, right = st.columns([1,2,1])
+    with center:
+        if st.button("Open writing studio  →", type="primary", use_container_width=True):
+            st.session_state["workspace_open"] = True
+            st.rerun()
+    st.caption("Built with LangGraph · Groq · Tavily · Cloudflare Workers AI")
+    st.stop()
+
+st.markdown('<div class="section-eyebrow">✦ AI content studio</div>', unsafe_allow_html=True)
 st.title("Blog Writing Agent")
+st.caption("Research, plan and create thoughtful content with your multi-agent writing workflow.")
 
 with st.sidebar:
     st.header("Generate New Blog")
