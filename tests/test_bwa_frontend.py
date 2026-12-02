@@ -103,6 +103,12 @@ def test_streamlit_frontend_full_flow_and_past_blogs(tmp_path: Path, monkeypatch
 
     assert not at.exception
     assert at.title[0].value == "Blog Writing Agent"
+    assert len(at.tabs) == 0
+    assert any("From a simple idea" in item.value for item in at.markdown)
+
+    # Enter the workspace from the new landing page before testing the existing workflow.
+    at.button[0].click().run()
+    assert not at.exception
     assert len(at.tabs) == 5
 
     at.sidebar.text_area[0].set_value("LangGraph Stateful Multi-Agent Systems")
