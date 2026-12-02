@@ -14,7 +14,8 @@ The Blog Writing Agent takes a topic and an as-of date, automatically determines
 - **Live Web Research via Tavily:** Executes scoped web queries with `TavilyClient`, deduplicates sources, parses ISO and RFC 2822 publication dates, and enforces a 7-day recency window in `open_book` mode.
 - **Groq LLM Execution & Structured Fallbacks:** Uses `ChatGroq` across routing, research synthesis, planning, drafting, and image placement with a 3-tier structured-output fallback (`function_calling` ↔ `json_mode` → raw JSON extraction), token-bucket pacing, and `Retry-After` backoff.
 - **AI Diagram Generation via Cloudflare FLUX Schnell:** Plans up to 3 high-signal technical diagrams, calls `@cf/black-forest-labs/flux-1-schnell`, validates and converts image payloads to PNG via Pillow, and falls back gracefully in Markdown if image generation fails.
-- **Streamlit Web UI:** Interactive tabs for **Plan**, **Evidence**, **Markdown Preview** (with inline local images), **Images**, and **Logs**, plus Markdown/ZIP bundle downloads and past blog loading.
+- **Premium Streamlit Experience:** Animated dark-gradient landing page, responsive feature cards, a dedicated writing studio, and one-click navigation back to the landing page.
+- **Streamlit Workspace:** Interactive tabs for **Plan**, **Evidence**, **Markdown Preview** (with inline local images), **Images**, and **Logs**, plus Markdown/ZIP bundle downloads and past blog loading.
 
 ---
 
@@ -63,7 +64,7 @@ flowchart LR
 ## Project Structure
 
 - [bwa_backend.py](bwa_backend.py) — LangGraph workflow, Pydantic schemas, Groq structured output + retries, Tavily search, and Cloudflare FLUX Schnell image generation.
-- [bwa_frontend.py](bwa_frontend.py) — Streamlit UI with live node streaming, 5 inspection tabs, past blog loader, and Markdown/ZIP exports.
+- [bwa_frontend.py](bwa_frontend.py) — Streamlit landing page and writing studio with live node streaming, 5 inspection tabs, past blog loader, and Markdown/ZIP exports.
 - [requirements.txt](requirements.txt) — Python dependencies.
 - [.env.example](.env.example) — Environment variable template (placeholders only).
 - [pyrightconfig.json](pyrightconfig.json) — Pyright/Pylance static analysis configuration.
