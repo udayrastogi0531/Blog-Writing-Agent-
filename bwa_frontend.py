@@ -265,8 +265,15 @@ if not st.session_state.get("workspace_open", False):
     st.stop()
 
 st.markdown('<div class="section-eyebrow">✦ AI content studio</div>', unsafe_allow_html=True)
-st.title("Blog Writing Agent")
-st.caption("Research, plan and create thoughtful content with your multi-agent writing workflow.")
+header_col, nav_col = st.columns([5, 1])
+with header_col:
+    st.title("Blog Writing Agent")
+    st.caption("Research, plan and create thoughtful content with your multi-agent writing workflow.")
+with nav_col:
+    st.write("")
+    if st.button("← Landing", help="Return to the product landing page", use_container_width=True):
+        st.session_state["workspace_open"] = False
+        st.rerun()
 
 with st.sidebar:
     st.header("Generate New Blog")
