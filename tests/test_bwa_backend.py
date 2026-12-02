@@ -46,11 +46,57 @@ def _base_state(topic: str = "Understanding Transformer Attention", as_of: str =
 def test_graph_structure_preserved():
     graph_nodes = set(bwa_backend.app.get_graph().nodes.keys())
     assert {"__start__", "router", "research", "orchestrator", "worker", "reducer", "__end__"}.issubset(graph_nodes)
+    assert bwa_backend.g.nodes["worker"].input_schema is bwa_backend.WorkerPayload
 
     reducer_nodes = set(bwa_backend.reducer_subgraph.get_graph().nodes.keys())
     assert {"__start__", "merge_content", "decide_images", "generate_and_place_images", "__end__"}.issubset(
         reducer_nodes
     )
+
+
+def test_fanout_dispatches_complete_worker_payload():
+    plan = bwa_backend.Plan(
+        blog_title="Test Title",
+        audience="Engineers",
+        tone="Direct",
+        tasks=[
+            bwa_backend.Task(
+                id=1,
+                title="Section 1",
+                goal="Explain topic.",
+                bullets=["Point A", "Point B", "Point C"],
+                target_words=150,
+            )
+        ],
+    )
+    ev = [bwa_backend.EvidenceItem(title="Ref", url="https://example.com")]
+    state: bwa_backend.State = {
+        "topic": "LangGraph",
+        "mode": "hybrid",
+        "needs_research": True,
+        "queries": ["langgraph"],
+        "evidence": ev,
+        "plan": plan,
+        "as_of": "2026-12-02",
+        "recency_days": 45,
+        "sections": [],
+        "merged_md": "",
+        "md_with_placeholders": "",
+        "image_specs": [],
+        "final": "",
+    }
+    sends = bwa_backend.fanout(state)
+    assert len(sends) == 1
+    assert sends[0].node == "worker"
+    payload = sends[0].arg
+    assert set(payload.keys()) == {"task", "topic", "mode", "as_of", "recency_days", "plan", "evidence"}
+    assert payload["task"]["id"] == 1
+    assert payload["topic"] == "LangGraph"
+    assert payload["mode"] == "hybrid"
+    assert payload["as_of"] == "2026-12-02"
+    assert payload["recency_days"] == 45
+    assert payload["plan"]["blog_title"] == "Test Title"
+    assert len(payload["evidence"]) == 1
 
 
 def test_get_llm_requires_key_and_respects_model(monkeypatch: pytest.MonkeyPatch):
@@ -392,7 +438,8 @@ def test_end_to_end_workflow_modes(
 
     valid_png_b64 = base64.b64encode(_make_image_bytes(fmt="PNG")).decode("ascii")
 
-    def fake_cf_post(url, headers=None, json=None, timeout=None):
+    def fake_cf_post(url, headers=None, json: dict[str, Any] | None = None, timeout=None):
+        assert json is not None
         resp = MagicMock(spec=requests.Response)
         if json["prompt"] == "TRIGGER_FAILURE":
             resp.status_code = 400

@@ -346,11 +346,16 @@ def _invoke_structured(
     errors: List[str] = []
     schema_messages = _append_schema_instructions(messages, schema)
 
-    attempts: List[tuple[Literal["function_calling", "json_mode", "json_schema"], List[BaseMessage]]] = (
-        [("json_mode", schema_messages), ("function_calling", messages)]
-        if prefer_json_mode
-        else [("function_calling", messages), ("json_mode", schema_messages)]
+    primary_method: Literal["function_calling", "json_mode"] = (
+        "json_mode" if prefer_json_mode else "function_calling"
     )
+    secondary_method: Literal["function_calling", "json_mode"] = (
+        "function_calling" if prefer_json_mode else "json_mode"
+    )
+    attempts: List[tuple[Literal["function_calling", "json_mode"], List[BaseMessage]]] = [
+        (primary_method, schema_messages if prefer_json_mode else messages),
+        (secondary_method, messages if prefer_json_mode else schema_messages),
+    ]
 
     for method, call_messages in attempts:
         try:
@@ -489,7 +494,7 @@ def _tavily_search(
         if topic != "general":
             search_kwargs["topic"] = topic
         if topic == "news" and days is not None:
-            search_kwargs["days"] = max(1, int(days))
+            search_kwargs["days"] = max(1, days)
 
         response = _with_retries(
             lambda: client.search(**search_kwargs),
@@ -575,7 +580,7 @@ Rules:
 def research_node(state: State) -> dict:
     queries = (state.get("queries") or [])[:6]
     mode = state.get("mode", "hybrid")
-    recency_days = int(state.get("recency_days") or 7)
+    recency_days = state.get("recency_days") or 7
     raw: List[dict] = []
     for q in queries:
         if mode == "open_book":
@@ -628,7 +633,7 @@ def research_node(state: State) -> dict:
 
     if state.get("mode") == "open_book":
         as_of = _iso_to_date(state.get("as_of")) or date.today()
-        cutoff = as_of - timedelta(days=int(state["recency_days"]))
+        cutoff = as_of - timedelta(days=state["recency_days"])
         filtered = [e for e in evidence if (d := _iso_to_date(e.published_at)) and d >= cutoff]
         evidence = filtered
 
@@ -699,7 +704,7 @@ def orchestrator_node(state: State) -> dict:
 # -----------------------------
 # 6) Fanout
 # -----------------------------
-def fanout(state: State):
+def fanout(state: State) -> List[Send]:
     assert state["plan"] is not None
     return [
         Send(
@@ -969,7 +974,7 @@ def _cloudflare_generate_image_bytes(
 
     quality_steps = {"low": 2, "medium": 4, "high": 6}
     resolved_steps = steps if steps is not None else quality_steps.get(quality, 4)
-    resolved_steps = max(1, min(8, int(resolved_steps)))
+    resolved_steps = max(1, min(8, resolved_steps))
 
     url = f"{CLOUDFLARE_API_BASE}/{account_id}/ai/run/{CLOUDFLARE_FLUX_MODEL}"
     headers = {
@@ -1128,7 +1133,7 @@ g = StateGraph(State)
 g.add_node("router", router_node)
 g.add_node("research", research_node)
 g.add_node("orchestrator", orchestrator_node)
-g.add_node("worker", worker_node, input_schema=WorkerPayload)
+g.add_node("worker", worker_node)
 g.add_node("reducer", reducer_subgraph)
 
 g.add_edge(START, "router")

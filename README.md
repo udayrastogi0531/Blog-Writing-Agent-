@@ -138,14 +138,22 @@ Then open **http://localhost:8501** in your browser.
 
 ---
 
-## Testing
+## Testing & Static Analysis
 
-Run Python compilation and the full automated test suite (mocked external providers + Streamlit `AppTest`):
+Run Python compilation, lint, type checks, and the full automated test suite (mocked external providers + Streamlit `AppTest`):
 
 ```bash
-python -m py_compile bwa_backend.py bwa_frontend.py
+python -m py_compile bwa_backend.py bwa_frontend.py tests/test_bwa_backend.py tests/test_bwa_frontend.py
+python -m ruff check bwa_backend.py bwa_frontend.py tests/test_bwa_backend.py tests/test_bwa_frontend.py
+python -m mypy --ignore-missing-imports bwa_backend.py bwa_frontend.py
 python -m pytest -v
 ```
+
+### Static Analysis Note (Pyrefly)
+
+- `ruff` and `mypy` report **0 issues** across `bwa_backend.py` and `bwa_frontend.py`.
+- If running **Pyrefly** locally with a non-default interpreter path, create a local `pyrefly.toml` (gitignored so machine-specific paths are not committed) setting `python-interpreter-path` to your project Python 3.11 interpreter.
+- Pyrefly currently reports **2 known upstream diagnostics** (`[bad-specialization]`) on `StateGraph(State)` in `bwa_backend.py` (`reducer_graph = StateGraph(State)` and `g = StateGraph(State)`): LangGraph's `StateT` upper bound (`TypedDictLikeV1 | TypedDictLikeV2`) checks for `__required_keys__`/`__optional_keys__` attributes that Python `TypedDict` classes do not expose statically in Pyrefly. `State` is intentionally kept as a `TypedDict` to preserve LangGraph state subscripting and partial-dict updates without suppressing diagnostics.
 
 ---
 

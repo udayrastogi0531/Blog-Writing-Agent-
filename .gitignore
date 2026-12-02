@@ -11,9 +11,10 @@ venv/
 env/
 ENV/
 
-# Editor / IDE local settings
+# Editor / IDE / machine-local tool settings
 .vscode/
 .idea/
+pyrefly.toml
 *.swp
 *.swo
 
