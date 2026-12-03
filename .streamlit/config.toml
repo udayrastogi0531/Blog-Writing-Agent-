@@ -1,0 +1,13 @@
+[theme]
+base = "dark"
+primaryColor = "#7C3AED"
+backgroundColor = "#05070E"
+secondaryBackgroundColor = "#0C1120"
+textColor = "#F3F5FA"
+linkColor = "#67E8F9"
+borderColor = "#1E293B"
+baseRadius = "medium"
+showWidgetBorder = true
+showSidebarBorder = true
+paddingTop = "1.5rem"
+paddingBottom = "3rem"

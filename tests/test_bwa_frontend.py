@@ -101,16 +101,33 @@ def test_streamlit_frontend_full_flow_and_past_blogs(tmp_path: Path, monkeypatch
     at = AppTest.from_file(str(frontend_path), default_timeout=20)
     at.run()
 
+    # 1. Verify BlogStudio AI landing page structure & accessibility/responsive hooks
     assert not at.exception
+    assert at.session_state["workspace_open"] is False
     assert len(at.tabs) == 0
-    assert any("From a simple idea" in item.value for item in at.markdown)
 
-    # Enter the workspace from the new landing page before testing the existing workflow.
-    at.button[0].click().run()
+    html_dump = " ".join(getattr(node, "body", "") for node in at.get("html"))
+    assert "BlogStudio AI" in html_dump
+    assert "Think it. Research it. Publish it." in html_dump
+    assert "Features" in html_dump
+    assert "Workflow" in html_dump
+    assert "How It Works" in html_dump
+    assert "Cloudflare Workers AI" in html_dump
+    assert "Designed &amp; Developed by Uday Prakash Rastogi" in html_dump
+    assert "@media (max-width: 640px)" in html_dump
+    assert "@media (prefers-reduced-motion: reduce)" in html_dump
+
+    # 2. Enter Writing Studio via hero CTA (and verify nav/footer CTAs exist)
+    button_keys = {b.key for b in at.button}
+    assert {"nav_get_started", "hero_get_started", "footer_get_started"}.issubset(button_keys)
+    at.button(key="hero_get_started").click().run()
+
     assert not at.exception
+    assert bool(at.session_state["workspace_open"])
     assert at.title[0].value == "Blog Writing Agent"
     assert len(at.tabs) == 5
 
+    # 3. Run full generation workflow in Writing Studio
     at.sidebar.text_area[0].set_value("LangGraph Stateful Multi-Agent Systems")
     at.sidebar.button[0].click().run()
 
@@ -134,6 +151,27 @@ def test_streamlit_frontend_full_flow_and_past_blogs(tmp_path: Path, monkeypatch
     with zipfile.ZipFile(BytesIO(img_zip_bytes), "r") as zf:
         assert any(n.endswith("langgraph_flow.png") for n in zf.namelist())
 
+    # 4. Load a past blog from sidebar
     at.sidebar.button[1].click().run()
     assert not at.exception
     assert "Sample Past Blog" in " ".join(m.value for m in at.markdown)
+
+    # 5. Navigate back to Landing page cleanly
+    at.button(key="back_to_landing").click().run()
+    assert not at.exception
+    assert at.session_state["workspace_open"] is False
+    assert len(at.tabs) == 0
+
+
+def test_landing_nav_and_footer_ctas_open_workspace(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+    monkeypatch.chdir(tmp_path)
+    frontend_path = Path(__file__).resolve().parents[1] / "bwa_frontend.py"
+
+    for cta_key in ("nav_get_started", "footer_get_started"):
+        at = AppTest.from_file(str(frontend_path), default_timeout=20)
+        at.run()
+        assert at.session_state["workspace_open"] is False
+        at.button(key=cta_key).click().run()
+        assert not at.exception
+        assert bool(at.session_state["workspace_open"])
+        assert len(at.tabs) == 5
